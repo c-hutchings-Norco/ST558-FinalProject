@@ -1,0 +1,69 @@
+---
+title: "Final Project"
+author: "Caroline Hutchings"
+format: html
+editor: visual
+---
+
+# Final Project
+
+Student academic performance and dropout risk data set was used for this project. A comprehensive research-grade dataset containing 100,000 student records with 32 carefully engineered features capturing academic performance, socioeconomic background, engagement behaviour, institutional context, and student wellbeing - all calibrated against peer-reviewed education research and national statistics.
+
+```{r}
+library(shiny)
+library(shinyalert)
+library(tidyverse)
+library(DT)
+library(shinycssloaders)
+library(gt)
+
+
+student_risk <- read.csv('student_dropout_risk_2026.csv')
+
+numeric_vars <- names(student_risk)[sapply(student_risk, is.numeric)]
+numeric_vars <- setdiff(numeric_vars, "person_id")
+
+categorical_vars <- names(student_risk)[
+  sapply(student_risk, \(x) is.factor(x) | is.character(x))
+]
+categorical_vars <- setdiff(categorical_vars, "person_id")
+
+var_labels <- c(
+  attendance_rate = "Attendance Rate",
+  admission_grade = "Admission Grade",
+  disability_status = "Disability Status",
+  tuition_up_to_date = "Current on Tuition Payment",
+  part_time_job = "Part Time Job",
+  semester = "Semester Number",
+  international_student = "International Student",
+  previous_qualification_grade = "Previous Qualification Grade",
+  units_enrolled = "Units Enrolled",
+  units_passed = "Units Passed",
+  units_failed = "Units Failed",
+  gpa_semester_1 = "First Semester GPA",
+  gpa_semester_2 = "Second Semester GPA",
+  assignments_submitted_rate = "Rate of Submitted Assignments",
+  library_visits_per_month = "Library Visits Each Month",
+  lms_logins_per_week = "Logins per Week",
+  extracurricular_activities = "Extracurricular Activities",
+  missed_deadlines = "Missed Deadlines",
+  stress_level = "Level of Stress",
+  mental_health_support = "Mental Health Support",
+  satisfaction_score = "Satisfaction Score",
+  commute_time_mins = "Commute Time (mins)",
+  sleep_hours = "Hours of Sleep",
+  age = "Age",
+  weekly_work_hours = "Weekly Work Hours",
+  family_income_level = "Family Income Level",
+  first_generation = "First Generation Student",
+  course_type = "Course Type",
+  scholarship_holder = "Scholarship Recipient",
+  dropout = "Dropout Status",
+  study_mode = "Study Mode",
+  nationality = "Nationality",
+  gender = "Gender"
+)
+
+View(student_risk)
+
+```
