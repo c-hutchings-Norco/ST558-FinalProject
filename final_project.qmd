@@ -67,8 +67,105 @@ student_risk <- student_risk |>
          dropout=factor(dropout, levels=c(0,1), labels=c("No", "Yes"))
   )
 
-table(student_risk$dropout)
-class(student_risk$dropout)
-
 sum(is.na(student_risk))
 ```
+
+## Exploratory Data Analysis (EDA)
+
+The response variable for this analysis is whether a student dropped out of school. The goal is to develop a predictive model that can identify students who are at risk of dropping out before it occurs. Early identification of at-risk students may allow institutions to provide targeted support and interventions to improve student retention and success.
+
+To better understand the data and the relationships between variables, exploratory data analysis (EDA) was conducted using summary statistics and visualizations. These visualizations were used to examine the distribution of the variables, identify potential patterns and trends, and explore relationships between the predictors and student dropout status.
+
+```{r}
+#Table of response variable
+table(student_risk$dropout)
+
+#Summary Stats for Numeric Variables
+student_risk |>
+  select(where(is.numeric)) |>
+  summary()
+
+#Summary Stats for Categorical Variables
+student_risk |>
+  select(where(is.factor)) |>
+  summary()
+
+names(student_risk)
+
+#Histograms for select numerical variables
+student_risk |>
+  select(age, attendance_rate, weekly_work_hours, gpa_semester_2, sleep_hours, missed_deadlines, stress_level) |>
+  pivot_longer(everything(),
+               names_to = "Variable",
+               values_to = "Value") |>
+  ggplot(aes(x = Value)) +
+  geom_histogram(bins = 30,
+                 fill = "steelblue",
+                 color = "black") +
+  facet_wrap(~ Variable,
+             scales = "free",
+             ncol = 2) +
+  theme_minimal() +
+  labs(title = "Distributions of Numeric Variables")
+
+
+# Attendance Rate vs Dropout
+ggplot(student_risk,
+       aes(x = dropout,
+           y = attendance_rate,
+           fill = dropout)) +
+  geom_boxplot() +
+  labs(
+    title = "Attendance Rate by Dropout Status",
+    x = "Dropout Status",
+    y = "Attendance Rate"
+  ) +
+  theme_minimal()
+
+# Weekly Work Hours vs Dropout
+ggplot(student_risk,
+       aes(x = dropout,
+           y = weekly_work_hours,
+           fill = dropout)) +
+  geom_boxplot() +
+  labs(
+    title = "Weekly Work Hours by Dropout Status",
+    x = "Dropout Status",
+    y = "Weekly Work Hours"
+  ) +
+  theme_minimal()
+
+# Sleep Hours vs Dropout
+ggplot(student_risk,
+       aes(x = dropout,
+           y = sleep_hours,
+           fill = dropout)) +
+  geom_boxplot() +
+  labs(
+    title = "Sleep Hours by Dropout Status",
+    x = "Dropout Status",
+    y = "Sleep Hours"
+  ) +
+  theme_minimal() 
+
+# Missed Deadlines vs Dropout
+ggplot(student_risk,
+       aes(x = dropout,
+           y = missed_deadlines,
+           fill = dropout)) +
+  geom_boxplot() +
+  labs(
+    title = "Missed Deadlines by Dropout Status",
+    x = "Dropout Status",
+    y = "Missed Deadlines"
+  ) +
+  theme_minimal() 
+```
+
+The distributions of age, semester GPA, and sleep hours are approximately symmetric, with most observations concentrated around their respective centers. Stress levels also exhibit a roughly symmetric distribution, indicating that students are fairly evenly distributed across the range of reported stress levels. In contrast, weekly work hours is strongly right-skewed, with many students reporting no work hours and a small number reporting substantially higher workloads. Attendance rate is left-skewed, with a large concentration of students achieving perfect attendance and fewer students having lower attendance rates. Similarly, the number of missed deadlines is right-skewed, with most students missing few or no deadlines and a smaller number of students missing considerably more deadlines.
+
+Boxplots were created to explore the relationship between several predictor variables and student dropout status. Attendance rate was slightly higher among students who did not drop out compared to those who did, suggesting a modest relationship between attendance and student retention. Weekly work hours showed a more noticeable difference, with students who did not drop out having a median of 0 work hours per week, while students who dropped out had a median of 10 work hours per week. This finding suggests that increased work commitments may be associated with a higher likelihood of dropping out.
+
+Sleep hours appeared to be very similar between the two groups, indicating little evidence of a relationship between sleep and dropout status. In contrast, missed deadlines showed a substantial difference between groups. Students who did not drop out had a median of 1 missed deadline, while students who dropped out had a median of 6 missed deadlines. This large difference suggests that missed deadlines may be one of the strongest predictors of dropout in the dataset.
+
+Overall, missed deadlines and weekly work hours appear to have the strongest relationships with dropout status, while attendance rate shows a weaker relationship and sleep hours appears to have little association with dropout.
