@@ -7,65 +7,68 @@ editor: visual
 
 # Final Project
 
+### Student Risk Data
+
 Student academic performance and dropout risk data set was used for this project. A comprehensive research-grade dataset containing 100,000 student records with 32 carefully engineered features capturing academic performance, socioeconomic background, engagement behaviour, institutional context, and student wellbeing - all calibrated against peer-reviewed education research and national statistics.
 
+#### Load libraries
+
 ```{r}
-library(shiny)
-library(shinyalert)
 library(tidyverse)
-library(DT)
-library(shinycssloaders)
-library(gt)
-
-
-student_risk <- read.csv('student_dropout_risk_2026.csv')
-
-numeric_vars <- names(student_risk)[sapply(student_risk, is.numeric)]
-numeric_vars <- setdiff(numeric_vars, "person_id")
-
-categorical_vars <- names(student_risk)[
-  sapply(student_risk, \(x) is.factor(x) | is.character(x))
-]
-categorical_vars <- setdiff(categorical_vars, "person_id")
-
-var_labels <- c(
-  attendance_rate = "Attendance Rate",
-  admission_grade = "Admission Grade",
-  disability_status = "Disability Status",
-  tuition_up_to_date = "Current on Tuition Payment",
-  part_time_job = "Part Time Job",
-  semester = "Semester Number",
-  international_student = "International Student",
-  previous_qualification_grade = "Previous Qualification Grade",
-  units_enrolled = "Units Enrolled",
-  units_passed = "Units Passed",
-  units_failed = "Units Failed",
-  gpa_semester_1 = "First Semester GPA",
-  gpa_semester_2 = "Second Semester GPA",
-  assignments_submitted_rate = "Rate of Submitted Assignments",
-  library_visits_per_month = "Library Visits Each Month",
-  lms_logins_per_week = "Logins per Week",
-  extracurricular_activities = "Extracurricular Activities",
-  missed_deadlines = "Missed Deadlines",
-  stress_level = "Level of Stress",
-  mental_health_support = "Mental Health Support",
-  satisfaction_score = "Satisfaction Score",
-  commute_time_mins = "Commute Time (mins)",
-  sleep_hours = "Hours of Sleep",
-  age = "Age",
-  weekly_work_hours = "Weekly Work Hours",
-  family_income_level = "Family Income Level",
-  first_generation = "First Generation Student",
-  course_type = "Course Type",
-  scholarship_holder = "Scholarship Recipient",
-  dropout = "Dropout Status",
-  study_mode = "Study Mode",
-  nationality = "Nationality",
-  gender = "Gender"
-)
-
-View(student_risk)
+library(tidymodels)
 
 ```
 
-Let's update this file for a few minutes.
+## Load and Prepare Data 
+
+The data were loaded into R and prepared for modeling. The `person_id` variable was removed because it serves only as a unique identifier and does not provide useful predictive information. Categorical variables were converted to factors, and binary variables coded as 0 and 1 were relabeled as "No" and "Yes" to improve readability and interpretation. Missing values were examined prior to modeling. No missing values were found, so no imputation or further treatment of missing data was required.
+
+```{r}
+set.seed(223)
+
+student_risk <- read.csv('student_dropout_risk_2026.csv')
+
+student_risk <- student_risk |> 
+  select(-person_id)
+
+str(student_risk)
+
+factor_vars <- c(
+  "disability_status",
+  "tuition_up_to_date",
+  "part_time_job",
+  "international_student",
+  "mental_health_support",
+  "first_generation",
+  "scholarship_holder",
+  "dropout",
+  "course_type",
+  "study_mode",
+  "nationality",
+  "extracurricular_activities",
+  "gender",
+  "family_income_level"
+)
+
+student_risk <- student_risk |>
+  mutate(across(all_of(factor_vars), as.factor))
+
+glimpse(student_risk)
+
+student_risk <- student_risk |> 
+  mutate(first_generation= factor(first_generation, levels=c(0,1), labels=c("No", "Yes")),
+         disability_status=factor(disability_status, levels=c(0,1), labels=c("No", "Yes")),
+         scholarship_holder=factor(scholarship_holder, levels=c(0,1), labels=c("No", "Yes")),
+         tuition_up_to_date=factor(tuition_up_to_date, levels=c(0,1), labels=c("No", "Yes")),
+         part_time_job=factor(part_time_job, levels=c(0,1), labels=c("No", "Yes")),
+         international_student=factor(international_student, levels=c(0,1), labels=c("No", "Yes")),
+         extracurricular_activities=factor(extracurricular_activities, levels=c(0,1), labels=c("No", "Yes")),
+         mental_health_support=factor(mental_health_support, levels=c(0,1), labels=c("No", "Yes")),
+         dropout=factor(dropout, levels=c(0,1), labels=c("No", "Yes"))
+  )
+
+table(student_risk$dropout)
+class(student_risk$dropout)
+
+sum(is.na(student_risk))
+```
