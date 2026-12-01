@@ -13,7 +13,7 @@ Student academic performance and dropout risk data set was used for this project
 
 #### Load libraries
 
-```{r}
+```{r, message=FALSE}
 library(tidyverse)
 library(tidymodels)
 library(rpart.plot)
@@ -274,7 +274,7 @@ collect_metrics(tree_fit)
 ## Random Forest Model
 
 ```{r}
-rf_mod <- rand_forest(trees = 500, mtry = tune(), min_n = tune()) |>
+rf_mod <- rand_forest(trees = 200, mtry = tune(), min_n = tune()) |>
   set_engine("ranger") |>
   set_mode("classification")
 
@@ -325,10 +325,73 @@ rf_final_fit <-
       data = training)
 
 
-rf_final_fit |>
+rf_importance <- rand_forest(
+  trees = 200,
+  mtry = 15,
+  min_n = 20
+) |>
+  set_engine(
+    "ranger",
+    importance = "impurity"
+  ) |>
+  set_mode("classification")
+
+rf_importance_wf <- workflow() |>
+  add_recipe(risk_recipe) |>
+  add_model(rf_importance)
+
+rf_importance_fit <- fit(
+  rf_importance_wf,
+  data = training
+)
+
+rf_model <- rf_importance_fit |>
   extract_fit_parsnip() |>
-  pluck("fit") |>
-  rpart.plot()
+  pluck("fit")
+
+rf_model$variable.importance
+
 
 collect_metrics(rf_fit)
+```
+
+### Random Forest Plot
+
+```{r}
+importance_df <- tibble(
+  Variable = names(rf_model$variable.importance),
+  Importance = rf_model$variable.importance
+)
+
+importance_df |>
+  arrange(desc(Importance)) |>
+  slice_head(n = 10) |>
+  ggplot(
+    aes(
+      x = reorder(Variable, Importance),
+      y = Importance
+    )
+  ) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  theme_minimal() +
+  labs(
+    title = "Top 10 Variable Importances",
+    x = "",
+    y = "Importance"
+  )
+```
+
+## Final Model
+
+```{r}
+final_rf_fit <- fit(
+  final_rf_wf,
+  data = student_risk
+)
+
+saveRDS(
+  final_rf_fit,
+  "final_rf_model.rds"
+)
 ```
