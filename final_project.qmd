@@ -98,7 +98,7 @@ names(student_risk)
 
 #Histograms for select numerical variables
 student_risk |>
-  select(age, attendance_rate, weekly_work_hours, gpa_semester_2, sleep_hours, missed_deadlines, stress_level) |>
+  select(age, attendance_rate, weekly_work_hours, gpa_semester_1, sleep_hours, missed_deadlines, stress_level) |>
   pivot_longer(everything(),
                names_to = "Variable",
                values_to = "Value") |>
@@ -163,6 +163,19 @@ ggplot(student_risk,
     x = "Dropout Status",
     y = "Missed Deadlines"
   ) +
+  theme_minimal()
+
+# GPA Semester 1 vs Dropout
+ggplot(student_risk,
+       aes(x = dropout,
+           y = gpa_semester_1,
+           fill = dropout)) +
+  geom_boxplot() +
+  labs(
+    title = "Semester 1 GPA by Dropout Status",
+    x = "Dropout Status",
+    y = "GPA Semester 1"
+  ) +
   theme_minimal() 
 ```
 
@@ -172,7 +185,9 @@ Boxplots were created to explore the relationship between several predictor vari
 
 Sleep hours appeared to be very similar between the two groups, indicating little evidence of a relationship between sleep and dropout status. In contrast, missed deadlines showed a substantial difference between groups. Students who did not drop out had a median of 1 missed deadline, while students who dropped out had a median of 6 missed deadlines. This large difference suggests that missed deadlines may be one of the strongest predictors of dropout in the dataset.
 
-Overall, missed deadlines and weekly work hours appear to have the strongest relationships with dropout status, while attendance rate shows a weaker relationship and sleep hours appears to have little association with dropout.
+Semester 1 GPA also exhibited a strong relationship with dropout status. The interquartile ranges of the two groups showed little to no overlap, with students who did not drop out generally earning substantially higher GPAs than students who dropped out. The clear separation between the boxplots suggests that academic performance in the first semester is a strong predictor of student persistence and may be one of the most influential variables in the dataset.
+
+Overall, missed deadlines, Semester 1 GPA, and weekly work hours appear to have the strongest relationships with dropout status. Attendance rate shows a weaker relationship, while sleep hours appears to have little association with dropout. These patterns suggest that academic performance and academic engagement may be more important predictors of dropout than personal wellness measures such as sleep duration.
 
 ## Data Split
 
@@ -277,6 +292,43 @@ rf_results <-
     rf_wf,
     resamples = risk_CV_folds,
     grid = rf_grid,
-    metrics = metric_set(roc_auc)
+    metrics = metric_set(accuracy)
   )
+```
+
+## Results
+
+```{r}
+collect_metrics(rf_results)
+
+autoplot(rf_results)
+
+rf_best <- select_best(rf_results, metric = "accuracy")
+
+rf_best
+
+final_rf_wf <-
+  finalize_workflow(
+    rf_wf,
+    rf_best
+  )
+
+rf_fit <-
+  last_fit(
+    final_rf_wf,
+    split = risk_split
+  )
+
+
+rf_final_fit <-
+  fit(final_rf_wf,
+      data = training)
+
+
+rf_final_fit |>
+  extract_fit_parsnip() |>
+  pluck("fit") |>
+  rpart.plot()
+
+collect_metrics(rf_fit)
 ```
