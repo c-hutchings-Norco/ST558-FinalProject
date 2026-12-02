@@ -563,14 +563,19 @@ $ dropout                      &lt;fct&gt; 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 </div>
 </div>
 </div>
+<section id="eda-analysis" class="level3">
+<h3 class="anchored" data-anchor-id="eda-analysis">EDA Analysis</h3>
 <p>The distributions of age, semester GPA, and sleep hours are approximately symmetric, with most observations concentrated around their respective centers. Stress levels also exhibit a roughly symmetric distribution, indicating that students are fairly evenly distributed across the range of reported stress levels. In contrast, weekly work hours is strongly right-skewed, with many students reporting no work hours and a small number reporting substantially higher workloads. Attendance rate is left-skewed, with a large concentration of students achieving perfect attendance and fewer students having lower attendance rates. Similarly, the number of missed deadlines is right-skewed, with most students missing few or no deadlines and a smaller number of students missing considerably more deadlines.</p>
 <p>Boxplots were created to explore the relationship between several predictor variables and student dropout status. Attendance rate was slightly higher among students who did not drop out compared to those who did, suggesting a modest relationship between attendance and student retention. Weekly work hours showed a more noticeable difference, with students who did not drop out having a median of 0 work hours per week, while students who dropped out had a median of 10 work hours per week. This finding suggests that increased work commitments may be associated with a higher likelihood of dropping out.</p>
 <p>Sleep hours appeared to be very similar between the two groups, indicating little evidence of a relationship between sleep and dropout status. In contrast, missed deadlines showed a substantial difference between groups. Students who did not drop out had a median of 1 missed deadline, while students who dropped out had a median of 6 missed deadlines. This large difference suggests that missed deadlines may be one of the strongest predictors of dropout in the dataset.</p>
 <p>Semester 1 GPA also exhibited a strong relationship with dropout status. The interquartile ranges of the two groups showed little to no overlap, with students who did not drop out generally earning substantially higher GPAs than students who dropped out. The clear separation between the boxplots suggests that academic performance in the first semester is a strong predictor of student persistence and may be one of the most influential variables in the dataset.</p>
 <p>Overall, missed deadlines, Semester 1 GPA, and weekly work hours appear to have the strongest relationships with dropout status. Attendance rate shows a weaker relationship, while sleep hours appears to have little association with dropout. These patterns suggest that academic performance and academic engagement may be more important predictors of dropout than personal wellness measures such as sleep duration.</p>
 </section>
+</section>
 <section id="data-split" class="level2">
 <h2 class="anchored" data-anchor-id="data-split">Data Split</h2>
+<p>The data were split into a training (70%) and test (30%) set. The data were split using strata since there are approximately twice as many students that did not dropout as there are students that did dropout.</p>
+<p>After splitting the data, five folds for cross validation were created.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">223</span>)</span>
 <span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(student_risk)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -600,6 +605,13 @@ $ dropout                      &lt;fct&gt; 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 </section>
 <section id="model-classification-tree" class="level2">
 <h2 class="anchored" data-anchor-id="model-classification-tree">Model Classification Tree</h2>
+<p>A classification tree is used to predict categorical outcomes. The model works by repeatedly splitting the data into smaller and more homogeneous groups based on predictor variables. At each split, the algorithm selects the variable and cutoff value that best separate the observations into different outcome categories. This process continues until a stopping criterion is reached, creating a tree-like structure composed of branches and terminal nodes.</p>
+<p>Each terminal node contains observations that share similar characteristics and are assigned the most common outcome within that node. For this project, the outcome of interest is whether a student drops out of school. The classification tree therefore creates a series of decision rules that can be followed to classify students as likely to drop out or not drop out.</p>
+<p>Classification trees offer several advantages. They are relatively easy to interpret, produce decision rules that can be visualized graphically, and can naturally accommodate both numerical and categorical predictors. However, individual trees can be sensitive to small changes in the data and may overfit the training set. To address these challenges, tuning parameters such as maximum tree depth and minimum node size are often adjusted through cross-validation to improve predictive performance.</p>
+<section id="model-evaluation-metric" class="level3">
+<h3 class="anchored" data-anchor-id="model-evaluation-metric">Model Evaluation Metric</h3>
+<p>Accuracy was selected as the primary metric for evaluating model performance. Accuracy measures the proportion of observations that are correctly classified and is an intuitive measure for assessing how effectively a model predicts student dropout status. Because the goal of this project is to correctly identify whether a student will drop out, accuracy provides a straightforward way to compare competing models.</p>
+<p>The response variable is somewhat imbalanced, with approximately 68% of students classified as non-dropouts and 32% classified as dropouts. While this imbalance is notable, it is not severe enough to make accuracy an inappropriate metric. Therefore, accuracy was used during cross-validation to select the optimal tuning parameters and to compare the final classification tree and random forest models.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>risk_recipe <span class="ot">&lt;-</span> <span class="fu">recipe</span>(dropout <span class="sc">~</span>., <span class="at">data =</span> training)</span>
 <span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -621,8 +633,10 @@ $ dropout                      &lt;fct&gt; 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 <span id="cb46-18"><a href="#cb46-18" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
-<section id="results" class="level2">
-<h2 class="anchored" data-anchor-id="results">Results</h2>
+<section id="classification-tree-results" class="level3">
+<h3 class="anchored" data-anchor-id="classification-tree-results">Classification Tree Results</h3>
+<p>The classification tree was tuned using five-fold cross-validation to determine the optimal values of tree depth and minimum node size. The best-performing model had a tree depth of 5 and a minimum node size of 10, resulting in a cross-validated accuracy of approximately 80.5%.</p>
+<p>The final classification tree was then evaluated on the test dataset. The model achieved a test-set accuracy of approximately 80.3%, indicating that the tree was able to correctly classify a large proportion of students. The resulting tree provides an interpretable set of decision rules that can be used to identify students who may be at risk of dropping out. While the model performed reasonably well, its predictive accuracy was lower than that of the random forest model.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="fu">collect_metrics</span>(tree_results)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -708,11 +722,18 @@ To silence this warning:
 </div>
 </div>
 </section>
+</section>
 <section id="random-forest-model" class="level2">
 <h2 class="anchored" data-anchor-id="random-forest-model">Random Forest Model</h2>
+<p>A random forest is an ensemble method that builds upon the classification tree model. While a classification tree creates a single set of decision rules to predict an outcome, a random forest constructs many classification trees and combines their predictions. For a classification problem such as predicting student dropout status, each tree independently predicts whether a student will drop out or not, and the final prediction is determined by a majority vote across all trees in the forest.</p>
+<p>Each tree in the forest is built using a bootstrap sample of the training data. A bootstrap sample is created by randomly selecting observations from the training dataset with replacement, meaning that some observations may appear multiple times in a sample while others may not appear at all. As a result, each tree is trained on a slightly different version of the data, allowing the forest to learn a wider variety of patterns and relationships. In addition, when a tree is considering where to split the data, it evaluates only a random subset of the available predictor variables rather than all predictors. The number of variables considered at each split is controlled by the <em>mtry</em> tuning parameter.</p>
+<p>The random selection of observations and predictors helps create diversity among the individual trees. If every tree were built using the same data and the same predictors, the trees would be highly similar and would provide little benefit over a single classification tree. By introducing randomness, the trees capture different aspects of the data, and averaging their predictions tends to produce a more reliable and accurate model.</p>
+<p>One of the primary advantages of random forests is their ability to reduce overfitting. A single classification tree can become overly tailored to the training data, causing it to perform poorly when applied to new observations. Although individual trees may make errors, these errors are often different from one tree to another. When predictions are combined across hundreds of trees, random errors tend to cancel out, resulting in improved predictive performance and greater stability. Random forests are also capable of identifying complex relationships and interactions among predictors that may be missed by a single tree.</p>
+<p>Random forests provide additional insight through measures of variable importance. Variable importance scores indicate which predictors contribute most to the model’s predictions, allowing researchers to identify the factors most strongly associated with the outcome. In the context of student dropout prediction, these scores can help identify which academic, behavioral, or demographic characteristics are most influential in determining whether a student is at risk of leaving school.</p>
+<p>A random forest was included in this analysis because previous research and practical applications have shown that it often produces substantially better predictive accuracy than a single classification tree. While classification trees are easier to interpret, random forests typically provide more reliable predictions by leveraging information from many trees rather than relying on a single set of decision rules. Because the primary goal of this project is to accurately identify students at risk of dropping out, a random forest represents a valuable modeling approach and serves as a natural extension of the classification tree model.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>rf_mod <span class="ot">&lt;-</span> <span class="fu">rand_forest</span>(<span class="at">trees =</span> <span class="dv">200</span>, <span class="at">mtry =</span> <span class="fu">tune</span>(), <span class="at">min_n =</span> <span class="fu">tune</span>()) <span class="sc">|&gt;</span></span>
-<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_engine</span>(<span class="st">"ranger"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_engine</span>(<span class="st">"ranger"</span>, <span class="at">importance =</span> <span class="st">"impurity"</span>) <span class="sc">|&gt;</span></span>
 <span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_mode</span>(<span class="st">"classification"</span>)</span>
 <span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a>rf_wf <span class="ot">&lt;-</span> <span class="fu">workflow</span>() <span class="sc">|&gt;</span></span>
@@ -732,9 +753,11 @@ To silence this warning:
 <span id="cb56-19"><a href="#cb56-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy)</span>
 <span id="cb56-20"><a href="#cb56-20" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-</section>
-<section id="results-1" class="level2">
-<h2 class="anchored" data-anchor-id="results-1">Results</h2>
+<section id="results" class="level3">
+<h3 class="anchored" data-anchor-id="results">Results</h3>
+<p>The random forest model was tuned using five-fold cross-validation to identify the combination of mtry and minimum node size that produced the highest accuracy. The best-performing tuning parameters were then used to fit the final random forest model on the training data.</p>
+<p>The variable importance analysis provides insight into which predictors contributed most strongly to the model’s predictions. Variables with larger importance values had the greatest influence on distinguishing between students who dropped out and students who did not. Several of the most important predictors identified by the random forest were also highlighted during exploratory data analysis, providing additional evidence that these variables are strongly associated with student persistence.</p>
+<p>The random forest achieved an accuracy of approximately 83% on the test set. This performance exceeded that of the classification tree, suggesting that combining information from many trees improved predictive accuracy and reduced model variability. The results indicate that a random forest is well suited for predicting student dropout status in this dataset.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">collect_metrics</span>(rf_results)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -784,69 +807,49 @@ To silence this warning:
 <span id="cb62-11"><a href="#cb62-11" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb62-12"><a href="#cb62-12" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb62-13"><a href="#cb62-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb62-14"><a href="#cb62-14" aria-hidden="true" tabindex="-1"></a>rf_final_fit <span class="ot">&lt;-</span></span>
+<span id="cb62-14"><a href="#cb62-14" aria-hidden="true" tabindex="-1"></a>rf_train_fit <span class="ot">&lt;-</span></span>
 <span id="cb62-15"><a href="#cb62-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fit</span>(final_rf_wf,</span>
 <span id="cb62-16"><a href="#cb62-16" aria-hidden="true" tabindex="-1"></a>      <span class="at">data =</span> training)</span>
 <span id="cb62-17"><a href="#cb62-17" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb62-18"><a href="#cb62-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb62-19"><a href="#cb62-19" aria-hidden="true" tabindex="-1"></a>rf_importance <span class="ot">&lt;-</span> <span class="fu">rand_forest</span>(</span>
-<span id="cb62-20"><a href="#cb62-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">trees =</span> <span class="dv">200</span>,</span>
-<span id="cb62-21"><a href="#cb62-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">mtry =</span> <span class="dv">15</span>,</span>
-<span id="cb62-22"><a href="#cb62-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">min_n =</span> <span class="dv">20</span></span>
-<span id="cb62-23"><a href="#cb62-23" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
-<span id="cb62-24"><a href="#cb62-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_engine</span>(</span>
-<span id="cb62-25"><a href="#cb62-25" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ranger"</span>,</span>
-<span id="cb62-26"><a href="#cb62-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">importance =</span> <span class="st">"impurity"</span></span>
-<span id="cb62-27"><a href="#cb62-27" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb62-28"><a href="#cb62-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_mode</span>(<span class="st">"classification"</span>)</span>
-<span id="cb62-29"><a href="#cb62-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb62-30"><a href="#cb62-30" aria-hidden="true" tabindex="-1"></a>rf_importance_wf <span class="ot">&lt;-</span> <span class="fu">workflow</span>() <span class="sc">|&gt;</span></span>
-<span id="cb62-31"><a href="#cb62-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_recipe</span>(risk_recipe) <span class="sc">|&gt;</span></span>
-<span id="cb62-32"><a href="#cb62-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_model</span>(rf_importance)</span>
-<span id="cb62-33"><a href="#cb62-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb62-34"><a href="#cb62-34" aria-hidden="true" tabindex="-1"></a>rf_importance_fit <span class="ot">&lt;-</span> <span class="fu">fit</span>(</span>
-<span id="cb62-35"><a href="#cb62-35" aria-hidden="true" tabindex="-1"></a>  rf_importance_wf,</span>
-<span id="cb62-36"><a href="#cb62-36" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> training</span>
-<span id="cb62-37"><a href="#cb62-37" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb62-38"><a href="#cb62-38" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb62-39"><a href="#cb62-39" aria-hidden="true" tabindex="-1"></a>rf_model <span class="ot">&lt;-</span> rf_importance_fit <span class="sc">|&gt;</span></span>
-<span id="cb62-40"><a href="#cb62-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">extract_fit_parsnip</span>() <span class="sc">|&gt;</span></span>
-<span id="cb62-41"><a href="#cb62-41" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pluck</span>(<span class="st">"fit"</span>)</span>
-<span id="cb62-42"><a href="#cb62-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb62-43"><a href="#cb62-43" aria-hidden="true" tabindex="-1"></a>rf_model<span class="sc">$</span>variable.importance</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb62-19"><a href="#cb62-19" aria-hidden="true" tabindex="-1"></a>rf_model <span class="ot">&lt;-</span> rf_train_fit <span class="sc">|&gt;</span></span>
+<span id="cb62-20"><a href="#cb62-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">extract_fit_parsnip</span>() <span class="sc">|&gt;</span></span>
+<span id="cb62-21"><a href="#cb62-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pluck</span>(<span class="st">"fit"</span>)</span>
+<span id="cb62-22"><a href="#cb62-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb62-23"><a href="#cb62-23" aria-hidden="true" tabindex="-1"></a>rf_model<span class="sc">$</span>variable.importance</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>                         age                       gender 
-                   400.61899                     87.65708 
+                   407.62130                     86.11037 
                  nationality             first_generation 
-                   295.56026                     89.16270 
+                   303.21996                     90.06864 
            disability_status          family_income_level 
-                    54.46920                    184.95598 
+                    54.98689                    184.29535 
           scholarship_holder           tuition_up_to_date 
-                    88.21590                    555.64316 
+                    90.99835                    550.54289 
                part_time_job            weekly_work_hours 
-                   115.53275                    673.17349 
+                   114.03738                    678.04956 
                  course_type                   study_mode 
-                   163.65851                     70.81117 
+                   166.15938                     68.41531 
                     semester        international_student 
-                   279.93462                     49.21473 
+                   283.44632                     49.89223 
              admission_grade previous_qualification_grade 
-                   783.41654                    726.77300 
+                   785.29012                    716.86599 
               units_enrolled                 units_passed 
-                   344.90928                    330.61220 
+                   346.96232                    337.99840 
                 units_failed               gpa_semester_1 
-                  1021.59669                   7564.63785 
+                  1126.87321                   7362.95505 
               gpa_semester_2              attendance_rate 
-                  3426.90303                   1443.24752 
+                  3532.35513                   1471.05532 
   assignments_submitted_rate     library_visits_per_month 
-                   965.69337                    646.29384 
+                   966.75273                    612.35711 
          lms_logins_per_week   extracurricular_activities 
-                   900.68414                     95.05096 
+                   890.64086                     96.25450 
             missed_deadlines                 stress_level 
-                   756.15413                    528.55104 
+                   708.18990                    528.23518 
        mental_health_support           satisfaction_score 
-                    50.84991                    429.15872 
+                    52.04042                    428.84968 
            commute_time_mins                  sleep_hours 
-                   557.90178                    611.57650 </code></pre>
+                   564.26304                    621.97218 </code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="fu">collect_metrics</span>(rf_fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -858,8 +861,11 @@ To silence this warning:
 3 brier_class binary         0.121 pre0_mod0_post0</code></pre>
 </div>
 </div>
+</section>
 <section id="random-forest-plot" class="level3">
 <h3 class="anchored" data-anchor-id="random-forest-plot">Random Forest Plot</h3>
+<p>The variable importance plot indicates that academic performance and academic engagement variables are among the strongest predictors of student dropout. Variables such as Semester 1 GPA, missed deadlines, and attendance rate rank highly in importance, suggesting that student success is strongly associated with academic achievement and engagement behaviors.</p>
+<p>These findings are consistent with the exploratory data analysis. Students who dropped out generally had lower GPAs, missed more deadlines, and exhibited lower levels of engagement than students who persisted. The consistency between the exploratory analysis and the random forest importance results increases confidence that these predictors are meaningful indicators of dropout risk. These variables may therefore be useful targets for early intervention efforts designed to improve student retention.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>importance_df <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
 <span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Variable =</span> <span class="fu">names</span>(rf_model<span class="sc">$</span>variable.importance),</span>
@@ -893,18 +899,50 @@ To silence this warning:
 </div>
 </section>
 </section>
+<section id="model-comparison" class="level2">
+<h2 class="anchored" data-anchor-id="model-comparison">Model Comparison</h2>
+<section id="model-comparison-1" class="level3">
+<h3 class="anchored" data-anchor-id="model-comparison-1">Model Comparison</h3>
+<p>The classification tree achieved a test-set accuracy of 80.3%, while the random forest achieved a test-set accuracy of 83.1%. Although both models performed well, the random forest provided a modest improvement in predictive accuracy. This improvement is consistent with the ensemble nature of random forests, which combine predictions from many trees and generally produce more stable predictions than a single classification tree.</p>
+<p>Because the random forest achieved the highest test-set accuracy, it was selected as the final model for deployment. The results suggest that combining information from many trees allows the model to better capture the complex relationships between student characteristics, academic performance, engagement measures, and dropout status.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>tree_metrics <span class="ot">&lt;-</span> <span class="fu">collect_metrics</span>(tree_fit)</span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a>rf_metrics <span class="ot">&lt;-</span> <span class="fu">collect_metrics</span>(rf_fit)</span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a>comparison_results <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a>  tree_metrics <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">Model =</span> <span class="st">"Classification Tree"</span>),</span>
+<span id="cb67-6"><a href="#cb67-6" aria-hidden="true" tabindex="-1"></a>  rf_metrics <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">Model =</span> <span class="st">"Random Forest"</span>)</span>
+<span id="cb67-7"><a href="#cb67-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb67-8"><a href="#cb67-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-9"><a href="#cb67-9" aria-hidden="true" tabindex="-1"></a>comparison_results</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 5
+  .metric     .estimator .estimate .config         Model              
+  &lt;chr&gt;       &lt;chr&gt;          &lt;dbl&gt; &lt;chr&gt;           &lt;chr&gt;              
+1 accuracy    binary         0.803 pre0_mod0_post0 Classification Tree
+2 roc_auc     binary         0.786 pre0_mod0_post0 Classification Tree
+3 brier_class binary         0.150 pre0_mod0_post0 Classification Tree
+4 accuracy    binary         0.831 pre0_mod0_post0 Random Forest      
+5 roc_auc     binary         0.891 pre0_mod0_post0 Random Forest      
+6 brier_class binary         0.121 pre0_mod0_post0 Random Forest      </code></pre>
+</div>
+</div>
+</section>
+</section>
 <section id="final-model" class="level2">
 <h2 class="anchored" data-anchor-id="final-model">Final Model</h2>
+<p>Based on the test-set results, the random forest model achieved the highest accuracy and was selected as the final model for deployment. The improved performance indicates that the ensemble approach was better able to capture the complex relationships between student characteristics, academic performance, engagement measures, and dropout status.</p>
+<p>The final random forest model was subsequently fit using the full dataset and saved for use in the project API. This model will serve as the prediction engine for identifying students who may be at risk of dropping out.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>final_rf_fit <span class="ot">&lt;-</span> <span class="fu">fit</span>(</span>
-<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a>  final_rf_wf,</span>
-<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> student_risk</span>
-<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb67-6"><a href="#cb67-6" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(</span>
-<span id="cb67-7"><a href="#cb67-7" aria-hidden="true" tabindex="-1"></a>  final_rf_fit,</span>
-<span id="cb67-8"><a href="#cb67-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"final_rf_model.rds"</span></span>
-<span id="cb67-9"><a href="#cb67-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>final_rf_fit <span class="ot">&lt;-</span> <span class="fu">fit</span>(</span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a>  final_rf_wf,</span>
+<span id="cb69-3"><a href="#cb69-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> student_risk</span>
+<span id="cb69-4"><a href="#cb69-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb69-5"><a href="#cb69-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb69-6"><a href="#cb69-6" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(</span>
+<span id="cb69-7"><a href="#cb69-7" aria-hidden="true" tabindex="-1"></a>  final_rf_fit,</span>
+<span id="cb69-8"><a href="#cb69-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"final_rf_model.rds"</span></span>
+<span id="cb69-9"><a href="#cb69-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 
 

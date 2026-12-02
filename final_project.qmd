@@ -179,6 +179,8 @@ ggplot(student_risk,
   theme_minimal() 
 ```
 
+### EDA Analysis
+
 The distributions of age, semester GPA, and sleep hours are approximately symmetric, with most observations concentrated around their respective centers. Stress levels also exhibit a roughly symmetric distribution, indicating that students are fairly evenly distributed across the range of reported stress levels. In contrast, weekly work hours is strongly right-skewed, with many students reporting no work hours and a small number reporting substantially higher workloads. Attendance rate is left-skewed, with a large concentration of students achieving perfect attendance and fewer students having lower attendance rates. Similarly, the number of missed deadlines is right-skewed, with most students missing few or no deadlines and a smaller number of students missing considerably more deadlines.
 
 Boxplots were created to explore the relationship between several predictor variables and student dropout status. Attendance rate was slightly higher among students who did not drop out compared to those who did, suggesting a modest relationship between attendance and student retention. Weekly work hours showed a more noticeable difference, with students who did not drop out having a median of 0 work hours per week, while students who dropped out had a median of 10 work hours per week. This finding suggests that increased work commitments may be associated with a higher likelihood of dropping out.
@@ -190,6 +192,10 @@ Semester 1 GPA also exhibited a strong relationship with dropout status. The int
 Overall, missed deadlines, Semester 1 GPA, and weekly work hours appear to have the strongest relationships with dropout status. Attendance rate shows a weaker relationship, while sleep hours appears to have little association with dropout. These patterns suggest that academic performance and academic engagement may be more important predictors of dropout than personal wellness measures such as sleep duration.
 
 ## Data Split
+
+The data were split into a training (70%) and test (30%) set. The data were split using strata since there are approximately twice as many students that did not dropout as there are students that did dropout.
+
+After splitting the data, five folds for cross validation were created.
 
 ```{r}
 set.seed(223)
@@ -213,6 +219,18 @@ risk_CV_folds <- vfold_cv(training, 5, strata=dropout)
 
 ## Model Classification Tree
 
+A classification tree is used to predict categorical outcomes. The model works by repeatedly splitting the data into smaller and more homogeneous groups based on predictor variables. At each split, the algorithm selects the variable and cutoff value that best separate the observations into different outcome categories. This process continues until a stopping criterion is reached, creating a tree-like structure composed of branches and terminal nodes.
+
+Each terminal node contains observations that share similar characteristics and are assigned the most common outcome within that node. For this project, the outcome of interest is whether a student drops out of school. The classification tree therefore creates a series of decision rules that can be followed to classify students as likely to drop out or not drop out.
+
+Classification trees offer several advantages. They are relatively easy to interpret, produce decision rules that can be visualized graphically, and can naturally accommodate both numerical and categorical predictors. However, individual trees can be sensitive to small changes in the data and may overfit the training set. To address these challenges, tuning parameters such as maximum tree depth and minimum node size are often adjusted through cross-validation to improve predictive performance.
+
+### Model Evaluation Metric
+
+Accuracy was selected as the primary metric for evaluating model performance. Accuracy measures the proportion of observations that are correctly classified and is an intuitive measure for assessing how effectively a model predicts student dropout status. Because the goal of this project is to correctly identify whether a student will drop out, accuracy provides a straightforward way to compare competing models.
+
+The response variable is somewhat imbalanced, with approximately 68% of students classified as non-dropouts and 32% classified as dropouts. While this imbalance is notable, it is not severe enough to make accuracy an inappropriate metric. Therefore, accuracy was used during cross-validation to select the optimal tuning parameters and to compare the final classification tree and random forest models.
+
 ```{r}
 risk_recipe <- recipe(dropout ~., data = training)
 
@@ -234,7 +252,11 @@ tree_results <-
   )
 ```
 
-## Results
+### Classification Tree Results
+
+The classification tree was tuned using five-fold cross-validation to determine the optimal values of tree depth and minimum node size. The best-performing model had a tree depth of 5 and a minimum node size of 10, resulting in a cross-validated accuracy of approximately 80.5%.
+
+The final classification tree was then evaluated on the test dataset. The model achieved a test-set accuracy of approximately 80.3%, indicating that the tree was able to correctly classify a large proportion of students. The resulting tree provides an interpretable set of decision rules that can be used to identify students who may be at risk of dropping out. While the model performed reasonably well, its predictive accuracy was lower than that of the random forest model.
 
 ```{r}
 collect_metrics(tree_results)
@@ -273,9 +295,21 @@ collect_metrics(tree_fit)
 
 ## Random Forest Model
 
+A random forest is an ensemble method that builds upon the classification tree model. While a classification tree creates a single set of decision rules to predict an outcome, a random forest constructs many classification trees and combines their predictions. For a classification problem such as predicting student dropout status, each tree independently predicts whether a student will drop out or not, and the final prediction is determined by a majority vote across all trees in the forest.
+
+Each tree in the forest is built using a bootstrap sample of the training data. A bootstrap sample is created by randomly selecting observations from the training dataset with replacement, meaning that some observations may appear multiple times in a sample while others may not appear at all. As a result, each tree is trained on a slightly different version of the data, allowing the forest to learn a wider variety of patterns and relationships. In addition, when a tree is considering where to split the data, it evaluates only a random subset of the available predictor variables rather than all predictors. The number of variables considered at each split is controlled by the *mtry* tuning parameter.
+
+The random selection of observations and predictors helps create diversity among the individual trees. If every tree were built using the same data and the same predictors, the trees would be highly similar and would provide little benefit over a single classification tree. By introducing randomness, the trees capture different aspects of the data, and averaging their predictions tends to produce a more reliable and accurate model.
+
+One of the primary advantages of random forests is their ability to reduce overfitting. A single classification tree can become overly tailored to the training data, causing it to perform poorly when applied to new observations. Although individual trees may make errors, these errors are often different from one tree to another. When predictions are combined across hundreds of trees, random errors tend to cancel out, resulting in improved predictive performance and greater stability. Random forests are also capable of identifying complex relationships and interactions among predictors that may be missed by a single tree.
+
+Random forests provide additional insight through measures of variable importance. Variable importance scores indicate which predictors contribute most to the model's predictions, allowing researchers to identify the factors most strongly associated with the outcome. In the context of student dropout prediction, these scores can help identify which academic, behavioral, or demographic characteristics are most influential in determining whether a student is at risk of leaving school.
+
+A random forest was included in this analysis because previous research and practical applications have shown that it often produces substantially better predictive accuracy than a single classification tree. While classification trees are easier to interpret, random forests typically provide more reliable predictions by leveraging information from many trees rather than relying on a single set of decision rules. Because the primary goal of this project is to accurately identify students at risk of dropping out, a random forest represents a valuable modeling approach and serves as a natural extension of the classification tree model.
+
 ```{r}
 rf_mod <- rand_forest(trees = 200, mtry = tune(), min_n = tune()) |>
-  set_engine("ranger") |>
+  set_engine("ranger", importance = "impurity") |>
   set_mode("classification")
 
 rf_wf <- workflow() |>
@@ -296,7 +330,13 @@ rf_results <-
   )
 ```
 
-## Results
+### Results
+
+The random forest model was tuned using five-fold cross-validation to identify the combination of mtry and minimum node size that produced the highest accuracy. The best-performing tuning parameters were then used to fit the final random forest model on the training data.
+
+The variable importance analysis provides insight into which predictors contributed most strongly to the model's predictions. Variables with larger importance values had the greatest influence on distinguishing between students who dropped out and students who did not. Several of the most important predictors identified by the random forest were also highlighted during exploratory data analysis, providing additional evidence that these variables are strongly associated with student persistence.
+
+The random forest achieved an accuracy of approximately 83% on the test set. This performance exceeded that of the classification tree, suggesting that combining information from many trees improved predictive accuracy and reduced model variability. The results indicate that a random forest is well suited for predicting student dropout status in this dataset.
 
 ```{r}
 collect_metrics(rf_results)
@@ -320,32 +360,12 @@ rf_fit <-
   )
 
 
-rf_final_fit <-
+rf_train_fit <-
   fit(final_rf_wf,
       data = training)
 
 
-rf_importance <- rand_forest(
-  trees = 200,
-  mtry = 15,
-  min_n = 20
-) |>
-  set_engine(
-    "ranger",
-    importance = "impurity"
-  ) |>
-  set_mode("classification")
-
-rf_importance_wf <- workflow() |>
-  add_recipe(risk_recipe) |>
-  add_model(rf_importance)
-
-rf_importance_fit <- fit(
-  rf_importance_wf,
-  data = training
-)
-
-rf_model <- rf_importance_fit |>
+rf_model <- rf_train_fit |>
   extract_fit_parsnip() |>
   pluck("fit")
 
@@ -356,6 +376,10 @@ collect_metrics(rf_fit)
 ```
 
 ### Random Forest Plot
+
+The variable importance plot indicates that academic performance and academic engagement variables are among the strongest predictors of student dropout. Variables such as Semester 1 GPA, missed deadlines, and attendance rate rank highly in importance, suggesting that student success is strongly associated with academic achievement and engagement behaviors.
+
+These findings are consistent with the exploratory data analysis. Students who dropped out generally had lower GPAs, missed more deadlines, and exhibited lower levels of engagement than students who persisted. The consistency between the exploratory analysis and the random forest importance results increases confidence that these predictors are meaningful indicators of dropout risk. These variables may therefore be useful targets for early intervention efforts designed to improve student retention.
 
 ```{r}
 importance_df <- tibble(
@@ -382,7 +406,31 @@ importance_df |>
   )
 ```
 
+## Model Comparison
+
+### Model Comparison
+
+The classification tree achieved a test-set accuracy of 80.3%, while the random forest achieved a test-set accuracy of 83.1%. Although both models performed well, the random forest provided a modest improvement in predictive accuracy. This improvement is consistent with the ensemble nature of random forests, which combine predictions from many trees and generally produce more stable predictions than a single classification tree.
+
+Because the random forest achieved the highest test-set accuracy, it was selected as the final model for deployment. The results suggest that combining information from many trees allows the model to better capture the complex relationships between student characteristics, academic performance, engagement measures, and dropout status.
+
+```{r}
+tree_metrics <- collect_metrics(tree_fit)
+rf_metrics <- collect_metrics(rf_fit)
+
+comparison_results <- bind_rows(
+  tree_metrics |> mutate(Model = "Classification Tree"),
+  rf_metrics |> mutate(Model = "Random Forest")
+)
+
+comparison_results
+```
+
 ## Final Model
+
+Based on the test-set results, the random forest model achieved the highest accuracy and was selected as the final model for deployment. The improved performance indicates that the ensemble approach was better able to capture the complex relationships between student characteristics, academic performance, engagement measures, and dropout status.
+
+The final random forest model was subsequently fit using the full dataset and saved for use in the project API. This model will serve as the prediction engine for identifying students who may be at risk of dropping out.
 
 ```{r}
 final_rf_fit <- fit(
