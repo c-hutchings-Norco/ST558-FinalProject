@@ -8,6 +8,8 @@
 #
 
 library(plumber)
+library(tidyverse)
+library(tidymodels)
 
 #* @apiTitle Student Dropout Risk API
 #* @apiDescription Identifies students at risk of dropout based on behavior and academic predictors.
